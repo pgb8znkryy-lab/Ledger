@@ -1,0 +1,918 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAE VAT Cloud Ledger (5% FTA Ready)</title>
+  <style>
+    :root {
+      --primary: #0f4c5c;
+      --primary-light: #1b6b80;
+      --accent: #d97706;
+      --bg: #f4f7f8;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #059669;
+      --red: #dc2626;
+      --blue: #2563eb;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 0.2rem 0 0; font-size: 0.85rem; opacity: 0.85; }
+
+    .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 0.55rem 1rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-update { background: var(--blue); color: white; }
+    .btn-accent { background: var(--accent); color: white; }
+    .btn-outline { background: white; color: var(--primary); border: 1px solid var(--border); }
+    .btn-edit { background: #dbeafe; color: var(--blue); padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+    .btn-danger { background: #fee2e2; color: var(--red); padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+
+    .container { max-width: 1250px; margin: 1.5rem auto; padding: 0 1rem; }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card.editing-mode {
+      border: 2px solid var(--blue);
+      background: #f8fbff;
+    }
+    .card-title { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .card-value { font-size: 1.5rem; font-weight: 700; margin-top: 0.4rem; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary-light); border-color: transparent; }
+
+    /* Custom Dropdown Autocomplete */
+    .autocomplete-wrap { position: relative; }
+    .suggestions-box {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--primary-light);
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      max-height: 210px;
+      overflow-y: auto;
+      z-index: 100;
+      margin-top: 2px;
+      display: none;
+    }
+    .suggestions-box.show { display: block; }
+    .suggestion-item {
+      padding: 0.55rem 0.75rem;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover,
+    .suggestion-item.active {
+      background: #e0f2fe;
+    }
+    .suggestion-main { font-weight: 600; font-size: 0.88rem; color: var(--text); }
+    .suggestion-sub { font-size: 0.75rem; color: var(--muted); }
+
+    .form-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Filters & Table */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 0.75rem 0.8rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    tr:hover { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-sale { background: #d1fae5; color: var(--green); }
+    .badge-expense { background: #fee2e2; color: var(--red); }
+
+    .action-btns { display: flex; gap: 0.35rem; }
+    .sync-status { font-size: 0.78rem; color: #a7f3d0; }
+    .hint-text { font-size: 0.72rem; color: var(--muted); margin-top: 0.35rem; }
+
+    @media print {
+      header .header-actions, .no-print { display: none !important; }
+      body { background: white; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>UAE VAT Cloud Ledger</h1>
+    <p>FTA 5% VAT Return Helper • Currency: AED • <span id="syncStatus" class="sync-status">● Saved locally</span></p>
+  </div>
+  <div class="header-actions no-print">
+    <button type="button" class="btn-outline" onclick="exportCSV()">Export CSV</button>
+    <button type="button" class="btn-outline" onclick="document.getElementById('csvInput').click()">Import CSV</button>
+    <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="importCSV(event)" />
+    <button type="button" class="btn-accent" onclick="window.print()">Print / Save PDF</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- KPI Summary -->
+  <div class="summary-grid">
+    <div class="card">
+      <div class="card-title">Output VAT (Sales)</div>
+      <div class="card-value" id="outVat">AED 0.00</div>
+      <div class="card-sub" id="totalSales">Taxable Sales: AED 0.00</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Input VAT (Expenses)</div>
+      <div class="card-value" id="inVat">AED 0.00</div>
+      <div class="card-sub" id="totalExpenses">Recoverable Expenses: AED 0.00</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Net VAT Payable / (Refund)</div>
+      <div class="card-value" id="netVat">AED 0.00</div>
+      <div class="card-sub" id="netLabel">Due to FTA</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Zero-Rated & Exempt</div>
+      <div class="card-value" id="zeroExempt">AED 0.00</div>
+      <div class="card-sub">0% / Exempt Supplies</div>
+    </div>
+  </div>
+
+  <!-- Entry / Edit Form -->
+  <div class="card no-print" id="formCard" style="margin-bottom: 1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+      <h3 id="formTitle" style="margin:0; font-size:1rem;">Record Tax Invoice / Expense</h3>
+      <span id="editBadge" style="display:none; background:#dbeafe; color:#1d4ed8; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.75rem; font-weight:600;">Editing Existing Record</span>
+    </div>
+
+    <form id="ledgerForm" class="form-grid" onsubmit="saveEntry(event)">
+      <div>
+        <label for="date">Date</label>
+        <input type="date" id="date" required />
+      </div>
+      <div>
+        <label for="type">Type</label>
+        <select id="type" required>
+          <option value="Sale">Sale (Output VAT)</option>
+          <option value="Expense">Expense (Input VAT)</option>
+        </select>
+      </div>
+      <div>
+        <label for="emirate">Emirate</label>
+        <select id="emirate">
+          <option value="Dubai">Dubai</option>
+          <option value="Abu Dhabi">Abu Dhabi</option>
+          <option value="Sharjah">Sharjah</option>
+          <option value="Ajman">Ajman</option>
+          <option value="Ras Al Khaimah">Ras Al Khaimah</option>
+          <option value="Fujairah">Fujairah</option>
+          <option value="Umm Al Quwain">Umm Al Quwain</option>
+        </select>
+      </div>
+
+      <div class="autocomplete-wrap">
+        <label for="party">Customer / Supplier</label>
+        <input
+          type="text"
+          id="party"
+          placeholder="Type S for Star, Sun..."
+          autocomplete="off"
+          oninput="showPartySuggestions()"
+          onfocus="showPartySuggestions()"
+          onkeydown="handleSuggestionKey(event, 'party')"
+          required
+        />
+        <div id="partySuggestions" class="suggestions-box"></div>
+      </div>
+
+      <div class="autocomplete-wrap">
+        <label for="trn">TRN (15 Digits - Optional)</label>
+        <input
+          type="text"
+          id="trn"
+          maxlength="15"
+          pattern="\d{15}"
+          placeholder="Type 1 to search TRN..."
+          autocomplete="off"
+          oninput="showTrnSuggestions()"
+          onfocus="showTrnSuggestions()"
+          onkeydown="handleSuggestionKey(event, 'trn')"
+        />
+        <div id="trnSuggestions" class="suggestions-box"></div>
+      </div>
+
+      <div>
+        <label for="invoiceNo">Invoice #</label>
+        <input type="text" id="invoiceNo" placeholder="INV-2026-001" required />
+      </div>
+      <div>
+        <label for="vatRate">VAT Category</label>
+        <select id="vatRate" onchange="recalcFromNet()">
+          <option value="0.05">Standard Rated (5%)</option>
+          <option value="0">Zero-Rated (0%)</option>
+          <option value="exempt">Exempt</option>
+        </select>
+      </div>
+      <div>
+        <label for="amount">Net Amount (Excl. VAT)</label>
+        <input type="number" id="amount" step="0.01" min="0" placeholder="0.00" oninput="recalcFromNet()" required />
+      </div>
+      <div>
+        <label for="vatAmount">VAT Amount (Auto / Edit)</label>
+        <input type="number" id="vatAmount" step="0.01" min="0" placeholder="0.00" oninput="recalcFromVat()" required />
+      </div>
+      <div>
+        <label for="grossAmount">Total / Gross (Auto / Edit)</label>
+        <input type="number" id="grossAmount" step="0.01" min="0" placeholder="0.00" oninput="recalcFromGross()" required />
+      </div>
+      <div class="form-actions">
+        <button type="submit" id="submitBtn" class="btn-primary" style="width:100%;">+ Add Record</button>
+        <button type="button" id="cancelEditBtn" class="btn-outline" style="display:none;" onclick="cancelEdit()">Cancel</button>
+      </div>
+    </form>
+    <div class="hint-text">Tip: Type letters/numbers to see matching saved parties or TRNs below, use ↑/↓ & Enter (or click) to select, and edit VAT or Total directly whenever needed.</div>
+  </div>
+
+  <!-- Ledger Table -->
+  <div class="card">
+    <div class="toolbar no-print">
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <select id="filterType" onchange="render()" style="width:auto;">
+          <option value="ALL">All Types</option>
+          <option value="Sale">Sales Only</option>
+          <option value="Expense">Expenses Only</option>
+        </select>
+        <select id="filterEmirate" onchange="render()" style="width:auto;">
+          <option value="ALL">All Emirates</option>
+          <option value="Dubai">Dubai</option>
+          <option value="Abu Dhabi">Abu Dhabi</option>
+          <option value="Sharjah">Sharjah</option>
+          <option value="Ajman">Ajman</option>
+          <option value="Ras Al Khaimah">Ras Al Khaimah</option>
+          <option value="Fujairah">Fujairah</option>
+          <option value="Umm Al Quwain">Umm Al Quwain</option>
+        </select>
+        <input type="text" id="searchBox" placeholder="Search party, TRN, invoice..." oninput="render()" style="width:220px;" />
+      </div>
+      <button type="button" class="btn-danger" onclick="clearAll()">Clear Ledger</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Emirate</th>
+            <th>Invoice #</th>
+            <th>Party & TRN</th>
+            <th>Category</th>
+            <th class="num">Net (AED)</th>
+            <th class="num">VAT (AED)</th>
+            <th class="num">Gross (AED)</th>
+            <th class="no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'uae_vat_cloud_ledger_plain_v1';
+  let entries = [];
+  let editingId = null;
+
+  let currentPartyMatches = [];
+  let currentTrnMatches = [];
+  let activeSuggestionIndex = -1;
+  let activeSuggestionField = null;
+
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) entries = parsed;
+    }
+  } catch (e) {
+    entries = [];
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      document.getElementById('syncStatus').textContent = '● Saved locally';
+    } catch (e) {
+      document.getElementById('syncStatus').textContent = '● Session active';
+    }
+  }
+
+  function round2(n) {
+    return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  }
+
+  function fmt(n) {
+    return 'AED ' + round2(n).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // --- Auto-Calculate & Manual Override Handlers ---
+  function getSelectedRate() {
+    const val = document.getElementById('vatRate').value;
+    return val === '0.05' ? 0.05 : 0;
+  }
+
+  function recalcFromNet() {
+    const netRaw = document.getElementById('amount').value;
+    if (netRaw === '') {
+      document.getElementById('vatAmount').value = '';
+      document.getElementById('grossAmount').value = '';
+      return;
+    }
+    const net = round2(parseFloat(netRaw) || 0);
+    const rate = getSelectedRate();
+    const vat = round2(net * rate);
+    const gross = round2(net + vat);
+
+    document.getElementById('vatAmount').value = vat.toFixed(2);
+    document.getElementById('grossAmount').value = gross.toFixed(2);
+  }
+
+  function recalcFromVat() {
+    const net = round2(parseFloat(document.getElementById('amount').value) || 0);
+    const vatRaw = document.getElementById('vatAmount').value;
+    if (vatRaw === '') return;
+    const vat = round2(parseFloat(vatRaw) || 0);
+    const gross = round2(net + vat);
+    document.getElementById('grossAmount').value = gross.toFixed(2);
+  }
+
+  function recalcFromGross() {
+    const grossRaw = document.getElementById('grossAmount').value;
+    if (grossRaw === '') {
+      document.getElementById('amount').value = '';
+      document.getElementById('vatAmount').value = '';
+      return;
+    }
+    const gross = round2(parseFloat(grossRaw) || 0);
+    const rate = getSelectedRate();
+    const net = rate > 0 ? round2(gross / (1 + rate)) : gross;
+    const vat = round2(gross - net);
+
+    document.getElementById('amount').value = net.toFixed(2);
+    document.getElementById('vatAmount').value = vat.toFixed(2);
+  }
+
+  // --- Custom Dropdown Suggestions (No Auto-Overwrite While Typing) ---
+  function getUniqueParties() {
+    const map = new Map();
+    entries.forEach(item => {
+      if (!item.party) return;
+      const key = item.party.trim().toLowerCase();
+      if (!key) return;
+      if (!map.has(key)) {
+        map.set(key, {
+          party: item.party.trim(),
+          trn: item.trn || '',
+          emirate: item.emirate || 'Dubai'
+        });
+      } else {
+        const existing = map.get(key);
+        if (!existing.trn && item.trn) existing.trn = item.trn;
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function getUniqueTrns() {
+    const map = new Map();
+    entries.forEach(item => {
+      if (!item.trn) return;
+      const key = item.trn.trim();
+      if (!key) return;
+      if (!map.has(key)) {
+        map.set(key, {
+          trn: key,
+          party: item.party ? item.party.trim() : '',
+          emirate: item.emirate || 'Dubai'
+        });
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function hideAllSuggestions() {
+    document.getElementById('partySuggestions').classList.remove('show');
+    document.getElementById('trnSuggestions').classList.remove('show');
+    activeSuggestionIndex = -1;
+    activeSuggestionField = null;
+  }
+
+  function showPartySuggestions() {
+    const query = document.getElementById('party').value.trim().toLowerCase();
+    const box = document.getElementById('partySuggestions');
+    document.getElementById('trnSuggestions').classList.remove('show');
+
+    const all = getUniqueParties();
+    currentPartyMatches = query
+      ? all.filter(p => p.party.toLowerCase().includes(query) || (p.trn && p.trn.toLowerCase().includes(query)))
+      : all.slice(0, 8);
+
+    activeSuggestionField = 'party';
+    activeSuggestionIndex = -1;
+
+    if (currentPartyMatches.length === 0) {
+      box.classList.remove('show');
+      return;
+    }
+
+    box.innerHTML = currentPartyMatches.map((item, idx) => `
+      <div class="suggestion-item" data-idx="${idx}" onmousedown="selectParty(${idx})">
+        <span class="suggestion-main">${esc(item.party)}</span>
+        <span class="suggestion-sub">${item.trn ? 'TRN: ' + esc(item.trn) + ' • ' : ''}${esc(item.emirate)}</span>
+      </div>
+    `).join('');
+
+    box.classList.add('show');
+  }
+
+  function showTrnSuggestions() {
+    const query = document.getElementById('trn').value.trim().toLowerCase();
+    const box = document.getElementById('trnSuggestions');
+    document.getElementById('partySuggestions').classList.remove('show');
+
+    const all = getUniqueTrns();
+    currentTrnMatches = query
+      ? all.filter(t => t.trn.toLowerCase().includes(query) || t.party.toLowerCase().includes(query))
+      : all.slice(0, 8);
+
+    activeSuggestionField = 'trn';
+    activeSuggestionIndex = -1;
+
+    if (currentTrnMatches.length === 0) {
+      box.classList.remove('show');
+      return;
+    }
+
+    box.innerHTML = currentTrnMatches.map((item, idx) => `
+      <div class="suggestion-item" data-idx="${idx}" onmousedown="selectTrn(${idx})">
+        <span class="suggestion-main">TRN: ${esc(item.trn)}</span>
+        <span class="suggestion-sub">${esc(item.party || 'Unknown Party')} • ${esc(item.emirate)}</span>
+      </div>
+    `).join('');
+
+    box.classList.add('show');
+  }
+
+  function selectParty(idx) {
+    const item = currentPartyMatches[idx];
+    if (!item) return;
+    document.getElementById('party').value = item.party;
+    if (item.trn) document.getElementById('trn').value = item.trn;
+    if (item.emirate) document.getElementById('emirate').value = item.emirate;
+    hideAllSuggestions();
+  }
+
+  function selectTrn(idx) {
+    const item = currentTrnMatches[idx];
+    if (!item) return;
+    document.getElementById('trn').value = item.trn;
+    if (item.party) document.getElementById('party').value = item.party;
+    if (item.emirate) document.getElementById('emirate').value = item.emirate;
+    hideAllSuggestions();
+  }
+
+  function handleSuggestionKey(e, field) {
+    const box = document.getElementById(field === 'party' ? 'partySuggestions' : 'trnSuggestions');
+    const list = field === 'party' ? currentPartyMatches : currentTrnMatches;
+    if (!box.classList.contains('show') || list.length === 0) return;
+
+    const items = box.querySelectorAll('.suggestion-item');
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeSuggestionIndex = (activeSuggestionIndex + 1) % items.length;
+      highlightSuggestion(items);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeSuggestionIndex = (activeSuggestionIndex - 1 + items.length) % items.length;
+      highlightSuggestion(items);
+    } else if (e.key === 'Enter') {
+      if (activeSuggestionIndex >= 0 && activeSuggestionIndex < list.length) {
+        e.preventDefault();
+        if (field === 'party') selectParty(activeSuggestionIndex);
+        else selectTrn(activeSuggestionIndex);
+      }
+    } else if (e.key === 'Escape') {
+      hideAllSuggestions();
+    }
+  }
+
+  function highlightSuggestion(items) {
+    items.forEach((el, i) => {
+      el.classList.toggle('active', i === activeSuggestionIndex);
+      if (i === activeSuggestionIndex) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.autocomplete-wrap')) {
+      hideAllSuggestions();
+    }
+  });
+
+  // --- Add / Update / Edit Entry ---
+  function saveEntry(e) {
+    e.preventDefault();
+    hideAllSuggestions();
+
+    const date = document.getElementById('date').value;
+    const type = document.getElementById('type').value;
+    const emirate = document.getElementById('emirate').value;
+    const party = document.getElementById('party').value.trim();
+    const trn = document.getElementById('trn').value.trim();
+    const invoiceNo = document.getElementById('invoiceNo').value.trim();
+    const vatRateVal = document.getElementById('vatRate').value;
+    const net = round2(parseFloat(document.getElementById('amount').value));
+    const vat = round2(parseFloat(document.getElementById('vatAmount').value));
+    const gross = round2(parseFloat(document.getElementById('grossAmount').value));
+
+    if (!date || !party || !invoiceNo || isNaN(net) || isNaN(vat) || isNaN(gross)) return;
+
+    let rate = 0;
+    let vatCategory = '0%';
+    if (vatRateVal === '0.05') {
+      rate = 0.05;
+      vatCategory = '5%';
+    } else if (vatRateVal === 'exempt') {
+      rate = 0;
+      vatCategory = 'Exempt';
+    }
+
+    if (editingId !== null) {
+      const idx = entries.findIndex(item => item.id === editingId);
+      if (idx !== -1) {
+        entries[idx] = {
+          ...entries[idx],
+          date,
+          type,
+          emirate,
+          party,
+          trn,
+          invoiceNo,
+          vatCategory,
+          rate,
+          net,
+          vat,
+          gross
+        };
+      }
+      cancelEdit(false);
+    } else {
+      entries.unshift({
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        date,
+        type,
+        emirate,
+        party,
+        trn,
+        invoiceNo,
+        vatCategory,
+        rate,
+        net,
+        vat,
+        gross
+      });
+      resetFormFields();
+    }
+
+    saveData();
+    render();
+  }
+
+  function startEdit(id) {
+    const item = entries.find(e => e.id === id);
+    if (!item) return;
+
+    editingId = id;
+    document.getElementById('date').value = item.date;
+    document.getElementById('type').value = item.type;
+    document.getElementById('emirate').value = item.emirate;
+    document.getElementById('party').value = item.party;
+    document.getElementById('trn').value = item.trn || '';
+    document.getElementById('invoiceNo').value = item.invoiceNo;
+
+    if (item.vatCategory === '5%') {
+      document.getElementById('vatRate').value = '0.05';
+    } else if (item.vatCategory === 'Exempt') {
+      document.getElementById('vatRate').value = 'exempt';
+    } else {
+      document.getElementById('vatRate').value = '0';
+    }
+
+    document.getElementById('amount').value = round2(item.net).toFixed(2);
+    document.getElementById('vatAmount').value = round2(item.vat).toFixed(2);
+    document.getElementById('grossAmount').value = round2(item.gross).toFixed(2);
+
+    document.getElementById('formTitle').textContent = 'Edit Tax Invoice / Expense';
+    document.getElementById('editBadge').style.display = 'inline-block';
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.textContent = 'Update Record';
+    submitBtn.className = 'btn-update';
+    document.getElementById('cancelEditBtn').style.display = 'inline-block';
+    document.getElementById('formCard').classList.add('editing-mode');
+    document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function cancelEdit(resetDate = true) {
+    editingId = null;
+    document.getElementById('formTitle').textContent = 'Record Tax Invoice / Expense';
+    document.getElementById('editBadge').style.display = 'none';
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.textContent = '+ Add Record';
+    submitBtn.className = 'btn-primary';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    document.getElementById('formCard').classList.remove('editing-mode');
+    resetFormFields(resetDate);
+  }
+
+  function resetFormFields(resetDate = false) {
+    if (resetDate) {
+      document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+    }
+    document.getElementById('party').value = '';
+    document.getElementById('trn').value = '';
+    document.getElementById('invoiceNo').value = '';
+    document.getElementById('amount').value = '';
+    document.getElementById('vatAmount').value = '';
+    document.getElementById('grossAmount').value = '';
+  }
+
+  function deleteEntry(id) {
+    if (editingId === id) cancelEdit();
+    entries = entries.filter(item => item.id !== id);
+    saveData();
+    render();
+  }
+
+  function clearAll() {
+    if (entries.length === 0) return;
+    if (!confirm('Are you sure you want to clear all records from the ledger?')) return;
+    if (editingId !== null) cancelEdit();
+    entries = [];
+    saveData();
+    render();
+  }
+
+  function render() {
+    let outVat = 0;
+    let inVat = 0;
+    let taxableSales = 0;
+    let recoverableExpenses = 0;
+    let zeroExempt = 0;
+
+    entries.forEach(item => {
+      if (item.type === 'Sale') {
+        outVat = round2(outVat + item.vat);
+        if (item.vatCategory === '5%') {
+          taxableSales = round2(taxableSales + item.net);
+        } else {
+          zeroExempt = round2(zeroExempt + item.net);
+        }
+      } else {
+        inVat = round2(inVat + item.vat);
+        if (item.vatCategory === '5%') {
+          recoverableExpenses = round2(recoverableExpenses + item.net);
+        } else {
+          zeroExempt = round2(zeroExempt + item.net);
+        }
+      }
+    });
+
+    const netVat = round2(outVat - inVat);
+    document.getElementById('outVat').textContent = fmt(outVat);
+    document.getElementById('totalSales').textContent = 'Taxable Sales: ' + fmt(taxableSales);
+    document.getElementById('inVat').textContent = fmt(inVat);
+    document.getElementById('totalExpenses').textContent = 'Recoverable Expenses: ' + fmt(recoverableExpenses);
+    document.getElementById('netVat').textContent = fmt(Math.abs(netVat)) + (netVat < 0 ? ' (Refund)' : '');
+    document.getElementById('netLabel').textContent = netVat < 0 ? 'Net VAT Refundable' : 'Due to FTA';
+    document.getElementById('zeroExempt').textContent = fmt(zeroExempt);
+
+    const filterType = document.getElementById('filterType').value;
+    const filterEmirate = document.getElementById('filterEmirate').value;
+    const search = document.getElementById('searchBox').value.trim().toLowerCase();
+
+    const filtered = entries.filter(item => {
+      if (filterType !== 'ALL' && item.type !== filterType) return false;
+      if (filterEmirate !== 'ALL' && item.emirate !== filterEmirate) return false;
+      if (search) {
+        const text = `${item.party} ${item.trn} ${item.invoiceNo} ${item.emirate}`.toLowerCase();
+        if (!text.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const tbody = document.getElementById('ledgerBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#64748b; padding:1.5rem;">No records yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(item => `
+      <tr>
+        <td>${esc(item.date)}</td>
+        <td><span class="badge ${item.type === 'Sale' ? 'badge-sale' : 'badge-expense'}">${esc(item.type)}</span></td>
+        <td>${esc(item.emirate)}</td>
+        <td>${esc(item.invoiceNo)}</td>
+        <td><strong>${esc(item.party)}</strong>${item.trn ? `<br><small style="color:#64748b;">TRN: ${esc(item.trn)}</small>` : ''}</td>
+        <td>${esc(item.vatCategory)}</td>
+        <td class="num">${round2(item.net).toFixed(2)}</td>
+        <td class="num">${round2(item.vat).toFixed(2)}</td>
+        <td class="num"><strong>${round2(item.gross).toFixed(2)}</strong></td>
+        <td class="no-print">
+          <div class="action-btns">
+            <button type="button" class="btn-edit" onclick="startEdit(${item.id})">Edit</button>
+            <button type="button" class="btn-danger" onclick="deleteEntry(${item.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function exportCSV() {
+    const headers = ['Date', 'Type', 'Emirate', 'Invoice No', 'Party', 'TRN', 'Category', 'Net', 'VAT', 'Gross'];
+    const rows = entries.map(i => [
+      `"${i.date}"`,
+      `"${i.type}"`,
+      `"${i.emirate}"`,
+      `"${String(i.invoiceNo).replace(/"/g, '""')}"`,
+      `"${String(i.party).replace(/"/g, '""')}"`,
+      `"${i.trn}"`,
+      `"${i.vatCategory}"`,
+      round2(i.net).toFixed(2),
+      round2(i.vat).toFixed(2),
+      round2(i.gross).toFixed(2)
+    ].join(','));
+
+    const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'uae_vat_ledger.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function parseCSVLine(line) {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === ',' && !inQuotes) {
+        result.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+
+  function importCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const lines = String(e.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+      for (let r = 1; r < lines.length; r++) {
+        const cols = parseCSVLine(lines[r]);
+        if (cols.length < 8) continue;
+        const net = round2(parseFloat(cols[7]));
+        if (isNaN(net)) continue;
+        const type = cols[1] === 'Expense' ? 'Expense' : 'Sale';
+        const vatCategory = cols[6] === 'Exempt' ? 'Exempt' : (cols[6] === '0%' ? '0%' : '5%');
+        const rate = vatCategory === '5%' ? 0.05 : 0;
+        const vat = !isNaN(parseFloat(cols[8])) ? round2(parseFloat(cols[8])) : round2(net * rate);
+        const gross = !isNaN(parseFloat(cols[9])) ? round2(parseFloat(cols[9])) : round2(net + vat);
+        entries.push({
+          id: Date.now() + r + Math.floor(Math.random() * 10000),
+          date: cols[0] || new Date().toISOString().slice(0, 10),
+          type,
+          emirate: cols[2] || 'Dubai',
+          invoiceNo: cols[3] || `INV-${r}`,
+          party: cols[4] || '',
+          trn: cols[5] || '',
+          vatCategory,
+          rate,
+          net,
+          vat,
+          gross
+        });
+      }
+      saveData();
+      render();
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+  render();
+</script>
+</body>
+</html>
